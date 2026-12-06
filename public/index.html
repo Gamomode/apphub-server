@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AppHub · 应用与文件仓库</title>
+<style>
+  :root{
+    --bg:#f6f8fa; --bg-white:#ffffff; --border:#d0d7de; --border-light:#eaeef2;
+    --text:#1f2328; --text-muted:#656d76; --text-faint:#8c959f;
+    --blue:#0969da; --green:#1a7f37; --green-bg:#dafbe1; --red:#cf222e; --red-bg:#ffebe9;
+    --orange:#bc4c00; --orange-bg:#fff1e5; --purple:#8250df; --purple-bg:#fbefff;
+    --radius:12px; --shadow:0 8px 24px rgba(31,35,40,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+  button{font-family:inherit;cursor:pointer}
+  input,select{font-family:inherit}
+
+  .topnav{background:#24292f;color:#fff;position:sticky;top:0;z-index:40}
+  .topnav-inner{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+  .brand-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#0969da,#218bff);display:flex;align-items:center;justify-content:center;flex:none}
+  .brand-sub{font-weight:400;color:#adbac7;font-size:13px}
+  .nav-search{flex:1;min-width:180px;max-width:420px;display:flex;align-items:center;gap:8px;background:#1f2328;border:1px solid #444c56;border-radius:8px;padding:6px 12px}
+  .nav-search svg{flex:none;opacity:.7}
+  .nav-search input{flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:14px;min-width:0}
+  .nav-search input::placeholder{color:#8c959f}
+  .nav-spacer{flex:1}
+  .btn{border:1px solid var(--border);background:var(--bg-white);color:var(--text);border-radius:8px;padding:7px 14px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+  .btn:hover{background:#f3f4f6}
+  .btn-primary{background:var(--green);border-color:var(--green);color:#fff}
+  .btn-primary:hover{background:#15702e}
+  .btn-primary:disabled{opacity:.6;cursor:not-allowed}
+  .btn-danger{background:var(--red-bg);border-color:#ff8182;color:var(--red)}
+  .btn-danger:hover{background:#ffd7d5}
+  .btn-sm{padding:5px 10px;font-size:13px;border-radius:7px}
+
+  .repo-head{max-width:1100px;margin:0 auto;padding:28px 20px 0}
+  .repo-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .repo-title{font-size:26px;font-weight:600}
+  .repo-title a{color:var(--blue);text-decoration:none}
+  .repo-title a:hover{text-decoration:underline}
+  .visibility{border:1px solid var(--border);border-radius:20px;padding:1px 10px;font-size:12px;color:var(--text-muted);background:var(--bg-white)}
+  .repo-desc{margin-top:6px;color:var(--text-muted);max-width:640px}
+  .repo-meta{display:flex;gap:22px;margin-top:14px;flex-wrap:wrap}
+  .repo-meta .meta-item{display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:13px}
+  .repo-meta .meta-item strong{color:var(--text);font-weight:600}
+
+  .toolbar{max-width:1100px;margin:22px auto 0;padding:0 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .tabs{display:flex;gap:4px;background:var(--bg-white);border:1px solid var(--border);border-radius:10px;padding:4px;flex-wrap:wrap}
+  .tab{border:0;background:transparent;border-radius:7px;padding:6px 12px;flex:none;white-space:nowrap;color:var(--text-muted);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+  .tab.active{background:var(--bg);color:var(--text);box-shadow:inset 0 0 0 1px var(--border-light)}
+  .tab .count{font-size:12px;color:var(--text-faint)}
+  .toolbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .sort-select{border:1px solid var(--border);background:var(--bg-white);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--text);outline:0}
+
+  .file-list{max-width:1100px;margin:16px auto 60px;padding:0 20px}
+  .card{background:var(--bg-white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .list-head{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px 120px 130px;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border-light);color:var(--text-faint);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+  .list-head .col-actions{text-align:right}
+  .file-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px 120px 130px;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border-light);align-items:center;transition:background .12s}
+  .file-row:last-child{border-bottom:0}
+  .file-row:hover{background:#f9fafb}
+  .col-main{display:flex;align-items:center;gap:14px;min-width:0}
+  .file-icon{width:42px;height:42px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;letter-spacing:.02em}
+  .file-info{min-width:0;flex:1}
+  .file-name{font-weight:600;font-size:15px;color:var(--blue);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-decoration:none}
+  .file-name:hover{text-decoration:underline}
+  .file-origin{color:var(--text-faint);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .col-cell{color:var(--text-muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .col-cell.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+  .badge{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:500}
+  .badge.apk{background:var(--green-bg);color:var(--green)}
+  .badge.app{background:#ddf4ff;color:var(--blue)}
+  .badge.zip{background:var(--orange-bg);color:var(--orange)}
+  .badge.doc{background:var(--purple-bg);color:var(--purple)}
+  .badge.img{background:#fff8c5;color:#9a6700}
+  .badge.other{background:#eaeef2;color:var(--text-muted)}
+  .col-actions{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+  .icon-btn{border:1px solid var(--border);background:var(--bg-white);border-radius:7px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-muted)}
+  .icon-btn:hover{background:#f3f4f6;color:var(--text)}
+  .icon-btn.danger:hover{background:var(--red-bg);color:var(--red);border-color:#ff8182}
+  .dl-count{display:inline-flex;align-items:center;gap:5px;color:var(--text-faint);font-size:12px}
+
+  .empty{padding:70px 20px;text-align:center;color:var(--text-muted)}
+  .empty .empty-icon{width:64px;height:64px;margin:0 auto 18px;border-radius:16px;background:var(--bg);display:flex;align-items:center;justify-content:center}
+  .empty h3{font-size:18px;color:var(--text);margin-bottom:6px}
+  .empty p{font-size:13px;color:var(--text-faint);margin-bottom:18px}
+
+  .modal-mask{position:fixed;inset:0;background:rgba(31,35,40,.5);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:60px 20px}
+  .modal-mask.show{display:flex}
+  .modal{background:var(--bg-white);border-radius:16px;box-shadow:var(--shadow);width:100%;max-width:560px;max-height:70vh;display:flex;flex-direction:column;overflow:hidden}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border-light)}
+  .modal-head h3{font-size:16px;font-weight:600}
+  .modal-close{border:0;background:transparent;color:var(--text-muted);font-size:20px;line-height:1;padding:4px}
+  .modal-close:hover{color:var(--text)}
+  .modal-body{padding:20px 22px;overflow:auto}
+  .modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px;border-top:1px solid var(--border-light)}
+
+  .dropzone{border:2px dashed var(--border);border-radius:12px;padding:34px 20px;text-align:center;color:var(--text-muted);transition:all .15s;background:#fafbfc}
+  .dropzone.dragover{border-color:var(--blue);background:#ddf4ff;color:var(--blue)}
+  .dropzone .dz-title{font-weight:600;font-size:15px;color:var(--text);margin-bottom:4px}
+  .dropzone .dz-hint{font-size:12px;color:var(--text-faint)}
+  .dropzone input{display:none}
+
+  .upload-list{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+  .upload-item{display:flex;align-items:center;gap:12px;border:1px solid var(--border-light);border-radius:10px;padding:10px 12px;background:#fafbfc}
+  .upload-item .file-icon{width:36px;height:36px;font-size:11px}
+  .upload-item .ui{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+  .upload-item .ui input{border:1px solid var(--border);border-radius:7px;padding:6px 10px;font-size:13px;outline:0;min-width:0}
+  .upload-item .ui input:focus{border-color:var(--blue);box-shadow:0 0 0 3.5px rgba(9,105,218,.15)}
+  .upload-item .ui .meta{font-size:12px;color:var(--text-faint)}
+  .remove-item{border:0;background:transparent;color:var(--text-faint);font-size:18px;padding:4px 6px;border-radius:6px}
+  .remove-item:hover{color:var(--red);background:var(--red-bg)}
+
+  .field-label{font-size:13px;font-weight:600;margin-bottom:8px;display:block}
+  .text-input{width:100%;border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:0}
+  .text-input:focus{border-color:var(--blue);box-shadow:0 0 0 3.5px rgba(9,105,218,.15)}
+
+  .confirm-box{display:flex;gap:12px;align-items:flex-start}
+  .confirm-box .warn-icon{width:38px;height:38px;border-radius:10px;background:var(--red-bg);color:var(--red);flex:none;display:flex;align-items:center;justify-content:center}
+  .confirm-box h4{font-size:15px;margin-bottom:4px}
+  .confirm-box p{font-size:13px;color:var(--text-muted)}
+
+  .toast-wrap{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:10px;align-items:center}
+  .toast{background:#24292f;color:#fff;border-radius:10px;padding:10px 18px;font-size:13px;box-shadow:var(--shadow);display:inline-flex;align-items:center;gap:8px;animation:toastIn .2s ease}
+  @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  @media (max-width:860px){
+    .list-head{display:none}
+    .file-row{grid-template-columns:minmax(0,1fr) auto;gap:10px 12px}
+    .col-cell.hide-sm{display:none}
+    .col-actions{grid-column:1 / -1;justify-content:flex-start}
+  }
+</style>
+</head>
+<body>
+
+<header class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">
+      <span class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="#fff"><path d="M2 4.75A2.75 2.75 0 0 1 4.75 2h6.5A2.75 2.75 0 0 1 14 4.75v6.5A2.75 2.75 0 0 1 11.25 14h-6.5A2.75 2.75 0 0 1 2 11.25Zm2.25-.25a.75.75 0 0 0 0 1.5h7.5a.75.75 0 0 0 0-1.5Z"/></svg>
+      </span>
+      <span>AppHub<span class="brand-sub"> / releases</span></span>
+    </div>
+    <div class="nav-search">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="#adbac7"><path d="M10.68 11.74a6 6 0 1 1 1.06-1.06l3.07 3.07a.75.75 0 1 1-1.06 1.06ZM11 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z"/></svg>
+      <input id="globalSearch" type="text" placeholder="搜索文件名称…">
+    </div>
+    <div class="nav-spacer"></div>
+    <button class="btn btn-primary" id="navUploadBtn">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a.75.75 0 0 1 .75.75v5.69l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.53a.75.75 0 1 1 1.06-1.06l1.97 1.97V2.75A.75.75 0 0 1 8 2ZM2.75 11.5a.75.75 0 0 1 .75.75v.5c0 .14.11.25.25.25h8.5a.25.25 0 0 0 .25-.25v-.5a.75.75 0 0 1 1.5 0v.5A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.75v-.5a.75.75 0 0 1 .75-.75Z"/></svg>
+      上传文件
+    </button>
+  </div>
+</header>
+
+<section class="repo-head">
+  <div class="repo-title-row">
+    <h1 class="repo-title"><a href="#">AppHub</a> / <a href="#">release-assets</a></h1>
+    <span class="visibility">Public</span>
+  </div>
+  <p class="repo-desc">统一管理 APK 安装包与各类分发文件：上传、重命名、删除、下载，记录每份文件的大小、类型与下载次数。</p>
+  <div class="repo-meta">
+    <div class="meta-item">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5ZM4 5.75A.75.75 0 0 1 4.75 5h6.5a.75.75 0 0 1 0 1.5h-6.5A.75.75 0 0 1 4 5.75Zm.75 2.75a.75.75 0 0 0 0 1.5h4a.75.75 0 0 0 0-1.5Z"/></svg>
+      <span><strong id="statCount">0</strong> 个文件</span>
+    </div>
+    <div class="meta-item">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 4.75C2 3.78 2.78 3 3.75 3h4.5c.97 0 1.75.78 1.75 1.75v1.5h1.75c.97 0 1.75.78 1.75 1.75v3.5c0 .97-.78 1.75-1.75 1.75h-8.5C2.78 13.25 2 12.47 2 11.5Zm6.25 1.5v-1.5a.25.25 0 0 0-.25-.25h-4.5a.25.25 0 0 0-.25.25v6.5c0 .14.11.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.25.25 0 0 0-.25-.25Z"/></svg>
+      <span>总大小 <strong id="statSize">0 B</strong></span>
+    </div>
+    <div class="meta-item">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm7-4.25v.5a.75.75 0 0 1-1.5 0v-.5a.75.75 0 0 1 1.5 0ZM8 12a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>
+      <span>累计下载 <strong id="statDownloads">0</strong> 次</span>
+    </div>
+  </div>
+</section>
+
+<div class="toolbar">
+  <div class="tabs" id="typeTabs">
+    <button class="tab active" data-type="all">全部 <span class="count" id="cnt-all"></span></button>
+    <button class="tab" data-type="apk">APK <span class="count" id="cnt-apk"></span></button>
+    <button class="tab" data-type="app">安装包 <span class="count" id="cnt-app"></span></button>
+    <button class="tab" data-type="zip">压缩包 <span class="count" id="cnt-zip"></span></button>
+    <button class="tab" data-type="doc">文档 <span class="count" id="cnt-doc"></span></button>
+    <button class="tab" data-type="img">图片 <span class="count" id="cnt-img"></span></button>
+    <button class="tab" data-type="other">其他 <span class="count" id="cnt-other"></span></button>
+  </div>
+  <div class="toolbar-right">
+    <select class="sort-select" id="sortSelect">
+      <option value="newest">最新上传</option>
+      <option value="name">按名称 A–Z</option>
+      <option value="size">按大小</option>
+      <option value="downloads">下载最多</option>
+    </select>
+  </div>
+</div>
+
+<main class="file-list">
+  <div class="card" id="card">
+    <div class="list-head">
+      <span>名称</span><span>类型</span><span>大小</span><span>上传时间</span><span class="col-actions">操作</span>
+    </div>
+    <div id="listBody"></div>
+  </div>
+</main>
+
+<!-- 上传弹窗 -->
+<div class="modal-mask" id="uploadModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>上传文件到仓库</h3>
+      <button class="modal-close" data-close="uploadModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="dropzone" id="dropzone">
+        <div class="dz-title">点击选择文件，或拖拽文件到此处</div>
+        <div class="dz-hint">支持 APK、ZIP、文档、图片等任意类型，可多选；文件将保存到服务器磁盘</div>
+        <input type="file" id="fileInput" multiple>
+      </div>
+      <div class="upload-list" id="uploadList"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="uploadModal">取消</button>
+      <button class="btn btn-primary" id="confirmUpload" disabled>确认上传</button>
+    </div>
+  </div>
+</div>
+
+<!-- 重命名弹窗 -->
+<div class="modal-mask" id="renameModal">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-head">
+      <h3>修改文件名称</h3>
+      <button class="modal-close" data-close="renameModal">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="field-label" for="renameInput">显示名称</label>
+      <input class="text-input" id="renameInput" type="text" autocomplete="off">
+      <p style="margin-top:10px;font-size:12px;color:var(--text-faint)" id="renameOrigin"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="renameModal">取消</button>
+      <button class="btn btn-primary" id="confirmRename">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal-mask" id="deleteModal">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-head">
+      <h3>删除文件</h3>
+      <button class="modal-close" data-close="deleteModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-box">
+        <div class="warn-icon">
+          <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M6.457 1.634c.659-1.259 2.427-1.259 3.086 0l6.072 11.596A1.75 1.75 0 0 1 14.072 15.5H1.928a1.75 1.75 0 0 1-1.543-2.27ZM8 5a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-1.5 0v-2.5A.75.75 0 0 1 8 5Zm0 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>
+        </div>
+        <div>
+          <h4>确定要删除这份文件吗？</h4>
+          <p id="deleteDesc">删除后不可恢复，服务器上的文件与记录都会被移除。</p>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="deleteModal">取消</button>
+      <button class="btn btn-danger" id="confirmDelete">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ==================== 状态 ==================== */
+let files = [];
+let filterType = 'all';
+let keyword = '';
+let sortBy = 'newest';
+let pendingFiles = [];
+let currentRenameId = null;
+let currentDeleteId = null;
+
+const $ = sel => document.querySelector(sel);
+
+/* ==================== 工具 ==================== */
+function formatSize(bytes){
+  if (bytes == null) return '-';
+  if (bytes < 1024) return bytes + ' B';
+  const units = ['KB','MB','GB','TB'];
+  let v = bytes, i = -1;
+  do { v /= 1024; i++; } while (v >= 1024 && i < units.length - 1);
+  return v.toFixed(v >= 100 ? 0 : 1) + ' ' + units[i];
+}
+function formatTime(ts){
+  const d = new Date(ts);
+  const pad = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(msg, ok = true){
+  const wrap = $('#toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span>${ok ? '✓' : '⚠'}</span><span></span>`;
+  el.lastElementChild.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; }, 2200);
+  setTimeout(() => el.remove(), 2500);
+}
+
+const TYPE_META = {
+  apk:   { label:'APK',    color:'#1a7f37', bg:'#dafbe1' },
+  app:   { label:'安装包', color:'#0969da', bg:'#ddf4ff' },
+  zip:   { label:'压缩包', color:'#bc4c00', bg:'#fff1e5' },
+  doc:   { label:'文档',   color:'#8250df', bg:'#fbefff' },
+  img:   { label:'图片',   color:'#9a6700', bg:'#fff8c5' },
+  other: { label:'其他',   color:'#656d76', bg:'#eaeef2' }
+};
+
+/* ==================== 数据加载 ==================== */
+async function load(){
+  try {
+    const r = await fetch('/api/files');
+    files = await r.json();
+  } catch(e){
+    files = [];
+    toast('无法连接后端服务', false);
+  }
+  render();
+}
+
+function getFiltered(){
+  let list = files.slice();
+  if (filterType !== 'all') list = list.filter(it => it.type === filterType);
+  if (keyword){
+    const k = keyword.toLowerCase();
+    list = list.filter(it => it.displayName.toLowerCase().includes(k) || it.originalName.toLowerCase().includes(k));
+  }
+  switch(sortBy){
+    case 'name':      list.sort((a,b) => a.displayName.localeCompare(b.displayName, 'zh')); break;
+    case 'size':      list.sort((a,b) => b.size - a.size); break;
+    case 'downloads': list.sort((a,b) => b.downloads - a.downloads); break;
+    default:          list.sort((a,b) => b.uploadedAt - a.uploadedAt);
+  }
+  return list;
+}
+
+function iconFor(item){
+  const m = TYPE_META[item.type] || TYPE_META.other;
+  const label = item.type === 'apk' ? 'APK' : (item.ext ? item.ext.slice(0,3).toUpperCase() : 'FILE');
+  return `<div class="file-icon" style="background:${m.bg};color:${m.color}" title="${m.label}">${label}</div>`;
+}
+
+/* ==================== 渲染 ==================== */
+function render(){
+  const list = getFiltered();
+  const body = $('#listBody');
+
+  const totalSize  = files.reduce((s,it) => s + (it.size||0), 0);
+  const totalDl    = files.reduce((s,it) => s + (it.downloads||0), 0);
+  $('#statCount').textContent = files.length;
+  $('#statSize').textContent  = formatSize(totalSize);
+  $('#statDownloads').textContent = totalDl;
+
+  const counts = { all: files.length, apk:0, app:0, zip:0, doc:0, img:0, other:0 };
+  files.forEach(it => { counts[it.type] = (counts[it.type]||0) + 1; });
+  Object.keys(counts).forEach(k => { const el = $('#cnt-'+k); if (el) el.textContent = counts[k]; });
+
+  if (!list.length){
+    body.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">
+          <svg width="30" height="30" viewBox="0 0 16 16" fill="#8c959f"><path d="M2 4.75C2 3.78 2.78 3 3.75 3h4.5c.97 0 1.75.78 1.75 1.75v1.5h1.75c.97 0 1.75.78 1.75 1.75v3.5c0 .97-.78 1.75-1.75 1.75h-8.5C2.78 13.25 2 12.47 2 11.5Zm6.25 1.5v-1.5a.25.25 0 0 0-.25-.25h-4.5a.25.25 0 0 0-.25.25v6.5c0 .14.11.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.25.25 0 0 0-.25-.25Z"/></svg>
+        </div>
+        <h3>暂无匹配文件</h3>
+        <p>${keyword || filterType !== 'all' ? '换个关键词或分类试试' : '点击右上角「上传文件」把 APK 或其他文件加入仓库'}</p>
+        <button class="btn btn-primary" onclick="openUploadModal()">上传第一个文件</button>
+      </div>`;
+    return;
+  }
+
+  body.innerHTML = list.map(item => {
+    const m = TYPE_META[item.type] || TYPE_META.other;
+    return `
+    <div class="file-row" data-id="${item.id}">
+      <div class="col-main">
+        ${iconFor(item)}
+        <div class="file-info">
+          <a class="file-name" href="/api/files/${item.id}/download" title="${escapeHtml(item.displayName)}" data-action="download">${escapeHtml(item.displayName)}</a>
+          <span class="file-origin">${escapeHtml(item.originalName)}</span>
+        </div>
+      </div>
+      <div class="col-cell hide-sm"><span class="badge ${item.type}">${m.label}</span></div>
+      <div class="col-cell mono hide-sm">${formatSize(item.size)}</div>
+      <div class="col-cell hide-sm">${formatTime(item.uploadedAt)}</div>
+      <div class="col-actions">
+        <span class="dl-count" title="下载次数">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a.75.75 0 0 1 .75.75v5.69l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.53a.75.75 0 1 1 1.06-1.06l1.97 1.97V2.75A.75.75 0 0 1 8 2Z"/></svg>
+          ${item.downloads || 0}
+        </span>
+        <button class="icon-btn" data-action="rename" title="重命名">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.48.366-.773.441l-3.274.818a.75.75 0 0 1-.916-.916l.818-3.274a1.75 1.75 0 0 1 .441-.773Z"/></svg>
+        </button>
+        <a class="icon-btn" href="/api/files/${item.id}/download" title="下载" data-action="download">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M7.75 2a.75.75 0 0 1 .75.75V8.5l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06L7 8.5V2.75A.75.75 0 0 1 7.75 2ZM2.75 11.5a.75.75 0 0 1 .75.75v.5c0 .14.11.25.25.25h8.5a.25.25 0 0 0 .25-.25v-.5a.75.75 0 0 1 1.5 0v.5A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.75v-.5a.75.75 0 0 1 .75-.75Z"/></svg>
+        </a>
+        <button class="icon-btn danger" data-action="delete" title="删除">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M11 1.75V3h3.25a.75.75 0 0 1 0 1.5H12.5l-.6 7.11A1.75 1.75 0 0 1 10.163 13.75H5.837a1.75 1.75 0 0 1-1.737-1.64L3.5 4.5H1.75a.75.75 0 0 1 0-1.5H5V1.75A1.75 1.75 0 0 1 6.75 0h2.5A1.75 1.75 0 0 1 11 1.75ZM6.5 5.75a.75.75 0 0 0-1.5 0V11a.75.75 0 0 0 1.5 0Zm4 0a.75.75 0 0 0-1.5 0V11a.75.75 0 0 0 1.5 0Z"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ==================== 上传 ==================== */
+function openUploadModal(){
+  pendingFiles = [];
+  renderPending();
+  $('#uploadModal').classList.add('show');
+}
+function renderPending(){
+  const list = $('#uploadList');
+  if (!pendingFiles.length){ list.innerHTML = ''; $('#confirmUpload').disabled = true; return; }
+  list.innerHTML = pendingFiles.map((p, i) => {
+    const ext = (p.file.name.split('.').pop() || '').toLowerCase();
+    const label = ext === 'apk' ? 'APK' : (ext ? ext.slice(0,3).toUpperCase() : 'FILE');
+    return `
+    <div class="upload-item">
+      <div class="file-icon" style="background:#eaeef2;color:#656d76">${label}</div>
+      <div class="ui">
+        <input type="text" data-idx="${i}" class="pending-name" value="${escapeHtml(p.displayName)}" placeholder="文件显示名称">
+        <span class="meta">${escapeHtml(p.file.name)} · ${formatSize(p.file.size)}</span>
+      </div>
+      <button class="remove-item" data-remove="${i}" title="移除">×</button>
+    </div>`;
+  }).join('');
+  $('#confirmUpload').disabled = false;
+}
+function addFiles(fileList){
+  [...fileList].forEach(file => pendingFiles.push({ file, displayName: file.name }));
+  renderPending();
+}
+
+$('#fileInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+const dz = $('#dropzone');
+dz.addEventListener('click', () => $('#fileInput').click());
+['dragover','dragenter'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); }));
+['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
+dz.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+$('#uploadList').addEventListener('input', e => {
+  if (e.target.classList.contains('pending-name')){
+    const i = Number(e.target.dataset.idx);
+    pendingFiles[i].displayName = e.target.value.trim() || pendingFiles[i].file.name;
+  }
+});
+$('#uploadList').addEventListener('click', e => {
+  const btn = e.target.closest('[data-remove]');
+  if (btn){ pendingFiles.splice(Number(btn.dataset.remove), 1); renderPending(); }
+});
+
+$('#confirmUpload').addEventListener('click', async () => {
+  if (!pendingFiles.length) return;
+  const btn = $('#confirmUpload');
+  btn.disabled = true; btn.textContent = '上传中…';
+  try {
+    const fd = new FormData();
+    pendingFiles.forEach(p => {
+      fd.append('files', p.file);
+      fd.append('names', p.displayName);
+    });
+    const r = await fetch('/api/upload', { method: 'POST', body: fd });
+    if (!r.ok){ const err = await r.json().catch(() => ({})); throw new Error(err.error || '上传失败'); }
+    const added = await r.json();
+    toast(`已上传 ${added.length} 个文件`);
+    pendingFiles = [];
+    $('#uploadModal').classList.remove('show');
+    await load();
+  } catch(err){
+    console.error(err);
+    toast(err.message || '上传失败', false);
+  } finally {
+    btn.textContent = '确认上传';
+    btn.disabled = false;
+  }
+});
+
+/* ==================== 重命名 ==================== */
+function openRenameModal(id){
+  const item = files.find(it => it.id === id);
+  if (!item) return;
+  currentRenameId = id;
+  $('#renameInput').value = item.displayName;
+  $('#renameOrigin').textContent = '原始文件：' + item.originalName;
+  $('#renameModal').classList.add('show');
+  setTimeout(() => $('#renameInput').focus(), 50);
+}
+$('#confirmRename').addEventListener('click', async () => {
+  const val = $('#renameInput').value.trim();
+  if (!val){ toast('名称不能为空', false); return; }
+  try {
+    const r = await fetch('/api/files/' + currentRenameId, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: val })
+    });
+    if (!r.ok) throw new Error('保存失败');
+    $('#renameModal').classList.remove('show');
+    toast('已修改名称');
+    await load();
+  } catch(e){ toast('保存失败', false); }
+});
+$('#renameInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('#confirmRename').click(); });
+
+/* ==================== 删除 ==================== */
+function openDeleteModal(id){
+  const item = files.find(it => it.id === id);
+  if (!item) return;
+  currentDeleteId = id;
+  $('#deleteDesc').textContent = `「${item.displayName}」删除后不可恢复，服务器上的文件与记录都会被移除。`;
+  $('#deleteModal').classList.add('show');
+}
+$('#confirmDelete').addEventListener('click', async () => {
+  try {
+    const r = await fetch('/api/files/' + currentDeleteId, { method: 'DELETE' });
+    if (!r.ok) throw new Error('删除失败');
+    $('#deleteModal').classList.remove('show');
+    toast('已删除文件');
+    await load();
+  } catch(e){ toast('删除失败', false); }
+});
+
+/* ==================== 列表事件 ==================== */
+$('#listBody').addEventListener('click', e => {
+  const row = e.target.closest('.file-row');
+  if (!row) return;
+  const id = row.dataset.id;
+  const actionEl = e.target.closest('[data-action]');
+  if (!actionEl) return;
+  const action = actionEl.dataset.action;
+  if (action === 'rename') openRenameModal(id);
+  else if (action === 'delete') openDeleteModal(id);
+  else if (action === 'download') setTimeout(load, 800); // 下载后刷新计数
+});
+
+/* ==================== 搜索 / 筛选 / 排序 ==================== */
+$('#globalSearch').addEventListener('input', e => { keyword = e.target.value.trim(); render(); });
+$('#typeTabs').addEventListener('click', e => {
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  filterType = tab.dataset.type;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+  render();
+});
+$('#sortSelect').addEventListener('change', e => { sortBy = e.target.value; render(); });
+
+document.querySelectorAll('[data-close]').forEach(btn => {
+  btn.addEventListener('click', () => $('#' + btn.dataset.close).classList.remove('show'));
+});
+document.querySelectorAll('.modal-mask').forEach(mask => {
+  mask.addEventListener('click', e => { if (e.target === mask) mask.classList.remove('show'); });
+});
+$('#navUploadBtn').addEventListener('click', openUploadModal);
+window.openUploadModal = openUploadModal;
+
+load();
+</script>
+</body>
+</html>

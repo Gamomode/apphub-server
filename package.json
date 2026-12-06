@@ -1,0 +1,16 @@
+{
+  "name": "apphub-server",
+  "version": "1.0.0",
+  "description": "AppHub 应用与文件仓库真实后端：上传 / 重命名 / 删除 / 下载",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.3.0",
+    "multer": "^2.5.0"
+  }
+}
